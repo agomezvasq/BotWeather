@@ -9,7 +9,7 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const port = Number(process.env.PORT || 3001);
-const csvPath = path.join(__dirname, "weather.csv");
+const csvPath = process.env.CSV_PATH || path.join(__dirname, "weather.csv");
 const distPath = path.join(__dirname, "dist");
 
 app.use(cors());
@@ -47,6 +47,7 @@ function computeSummary(rows) {
 }
 
 async function loadWeatherData() {
+  await fs.access(csvPath);
   const raw = await fs.readFile(csvPath, "utf8");
   const lines = raw.split(/\r?\n/).filter(Boolean);
 
@@ -81,8 +82,10 @@ app.get("/api/weather", async (req, res) => {
     const payload = await loadWeatherData();
     res.json(payload);
   } catch (error) {
+    console.error("[weather] Failed to load CSV:", csvPath, error);
     res.status(500).json({
-      message: "Failed to load weather.csv",
+      message: "Failed to load configured CSV file",
+      csvPath,
       error: error instanceof Error ? error.message : "Unknown error"
     });
   }
@@ -101,4 +104,5 @@ app.get("/{*splat}", async (req, res, next) => {
 
 app.listen(port, () => {
   console.log(`Weather dashboard server running on http://localhost:${port}`);
+  console.log(`Using CSV file at: ${csvPath}`);
 });
